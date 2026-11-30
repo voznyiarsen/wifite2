@@ -146,6 +146,11 @@ class Wifite:
             Configuration.get_monitor_mode_interface()
             self.passive_pmkid_capture()
 
+        elif Configuration.use_pmkid_all:
+            # PMKID-all mode: capture PMKID for all visible APs at once
+            Configuration.get_monitor_mode_interface()
+            self.pmkid_all_capture()
+
         elif Configuration.monitor_attacks:
             # Wireless attack monitoring mode
             # Enable TUI by default for attack monitoring unless explicitly disabled
@@ -1184,6 +1189,46 @@ class Wifite:
             else:
                 # In TUI mode, error is already logged by the attack
                 pass
+
+    def pmkid_all_capture(self):
+        """
+        Run PMKID-all mode: capture PMKID for all visible APs at once.
+        """
+        from .attack.pmkid import AttackPMKIDAll
+        from .model.target import Target
+
+        if not Configuration.use_tui:
+            Color.pl('')
+            Color.pl('{+} {C}Starting PMKID-All Capture Mode{W}')
+            Color.pl('{+} {O}This will scan for all visible APs and capture PMKID hashes at once{W}')
+            Color.pl('')
+
+        # First scan for targets using airodump
+        from .tools.airodump import Airodump
+        airodump = Airodump(interface=Configuration.interface)
+        targets = airodump.get_targets(old_targets=[], apply_filter=False)
+
+        if not targets:
+            Color.pl('{!} {R}No targets found during scan{W}')
+            return
+
+        # Filter to WPA/WPA2/WPA3 targets only (PMKID applies to these)
+        wpa_targets = [t for t in targets if t.encryption and ('WPA' in t.encryption or 'WPA2' in t.encryption or 'WPA3' in t.encryption)]
+
+        if not wpa_targets:
+            Color.pl('{!} {R}No WPA/WPA2/WPA3 targets found{W}')
+            return
+
+        Color.pl('{+} Found {C}%d{W} WPA/WPA2/WPA3 target(s) for PMKID capture' % len(wpa_targets))
+
+        # Run AttackPMKIDAll
+        attack = AttackPMKIDAll(wpa_targets)
+        hashes = attack.run()
+
+        if hashes:
+            Color.pl('{+} {C}Captured PMKID for {G}%d{W} of {C}%d{W} target(s)' % (len(hashes), len(wpa_targets)))
+        else:
+            Color.pl('{!} {O}No PMKID hashes captured{W}')
 
     def monitor_wireless_attacks(self):
         """

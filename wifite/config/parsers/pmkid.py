@@ -7,6 +7,11 @@ from ...util.color import Color
 
 def parse_pmkid_args(cls, args):
     """Parses PMKID-specific arguments"""
+    if args.use_pmkid_all:
+        cls.use_pmkid_all = True
+        cls.use_pmkid_only = True
+        Color.pl('{+} {C}option:{W} will capture PMKID for {C}all visible APs{W} at once (implies PMKID-only)')
+
     if args.use_pmkid_only:
         cls.use_pmkid_only = True
         Color.pl('{+} {C}option:{W} will ONLY use {C}PMKID{W} attack on WPA networks')

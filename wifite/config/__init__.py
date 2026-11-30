@@ -3,6 +3,7 @@
 
 import os
 import re
+import sys
 from ..util.color import Color
 from ..tools.macchanger import Macchanger
 
@@ -138,6 +139,7 @@ class Configuration:
     resume_id = None
     clean_sessions = None
     use_pmkid_only = None
+    use_pmkid_all = None
     # Passive PMKID capture settings
     pmkid_passive = None
     pmkid_passive_duration = None
@@ -570,7 +572,7 @@ class Configuration:
             Color.pl('{!} You can restart NetworkManager when finished ({C}service NetworkManager start{W})')
             # Airmon.start_network_manager()
 
-        exit(code)
+        sys.exit(code)
 
     @classmethod
     def dump(cls):

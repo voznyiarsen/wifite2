@@ -291,15 +291,42 @@ class Scanner:
             )
             )
 
-    @staticmethod
-    def get_terminal_height():
-        import shutil
-        return shutil.get_terminal_size(fallback=(24, 80)).lines
+    _terminal_size_cache = None
+    _terminal_size_cache_time = 0.0
 
-    @staticmethod
-    def get_terminal_width():
-        import shutil
-        return shutil.get_terminal_size(fallback=(24, 80)).columns
+    @classmethod
+    def get_terminal_size(cls):
+        ''' Returns (rows, columns), with a safe fallback and 1s cache '''
+        import shutil, time
+        now = time.time()
+        if cls._terminal_size_cache is not None and now - cls._terminal_size_cache_time < 1.0:
+            return cls._terminal_size_cache
+        size = shutil.get_terminal_size(fallback=(24, 80))
+        cls._terminal_size_cache = (size.lines, size.columns)
+        cls._terminal_size_cache_time = now
+        return cls._terminal_size_cache
+
+    @classmethod
+    def get_terminal_height(cls):
+        import shutil, time
+        now = time.time()
+        if cls._terminal_size_cache is not None and now - cls._terminal_size_cache_time < 1.0:
+            return cls._terminal_size_cache[0]
+        size = shutil.get_terminal_size(fallback=(24, 80))
+        cls._terminal_size_cache = (size.lines, size.columns)
+        cls._terminal_size_cache_time = now
+        return size.lines
+
+    @classmethod
+    def get_terminal_width(cls):
+        import shutil, time
+        now = time.time()
+        if cls._terminal_size_cache is not None and now - cls._terminal_size_cache_time < 1.0:
+            return cls._terminal_size_cache[1]
+        size = shutil.get_terminal_size(fallback=(24, 80))
+        cls._terminal_size_cache = (size.lines, size.columns)
+        cls._terminal_size_cache_time = now
+        return size.columns
 
     def _diagnose_no_targets(self):
         """Print actionable diagnostics when a scan finds zero targets.

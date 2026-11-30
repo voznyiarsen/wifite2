@@ -1021,6 +1021,13 @@ against the real AP and captures valid passwords.
                            help=Color.s('{O}Only{W} use {C}PMKID capture{W}, avoids other WPS & '
                                         'WPA attacks. Existing hashes are reused unless '
                                         '{C}--new-hs{W} is given (default: {G}off{W})'))
+        pmkid.add_argument('--pmkid-all',
+                           action='store_true',
+                           dest='use_pmkid_all',
+                           help=Color.s('{C}Capture PMKID of all visible APs{W} '
+                                        '(at once, not one at a time) (default: {G}off{W})'))
+        # Alias
+        pmkid.add_argument('-pmkall', help=argparse.SUPPRESS, action='store_true', dest='use_pmkid_all')
         pmkid.add_argument('--no-pmkid',
                            action='store_true',
                            dest='dont_use_pmkid',

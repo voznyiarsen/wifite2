@@ -521,10 +521,8 @@ class Airmon(Dependency):
             else:
                 try:
                     os.kill(int(pid), signal.SIGKILL)
-                except ProcessLookupError:
-                    pass  # Process already exited
-                except OSError:
-                    pass  # Permission or other OS error
+                except (ProcessLookupError, OSError, ValueError, TypeError):
+                    pass  # Process already exited or cannot be signaled
 
     @staticmethod
     def put_interface_up(interface):

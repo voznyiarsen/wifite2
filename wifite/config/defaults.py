@@ -103,6 +103,7 @@ def initialize_defaults(cls):
 
     # PMKID variables
     cls.use_pmkid_only = False  # Only use PMKID Capture+Crack attack
+    cls.use_pmkid_all = False  # Capture PMKID of all visible APs at once
     cls.pmkid_timeout = 300  # Time to wait for PMKID capture
     cls.dont_use_pmkid = False  # Don't use PMKID attack
 

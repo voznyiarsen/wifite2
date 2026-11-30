@@ -51,7 +51,7 @@ class Wash(Dependency):
         for line in lines.split('\n'):
             try:
                 obj = json.loads(line)
-            except (json.JSONDecodeError, ValueError):
+            except (json.JSONDecodeError, ValueError, KeyError, TypeError):
                 continue
             bssid = obj.get('bssid')
             locked = obj.get('wps_locked')

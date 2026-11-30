@@ -19,6 +19,7 @@ class ArchivedTarget:
         self.bssid = target.bssid
         self.channel = target.channel
         self.decloaked = target.decloaked
+        self.pmkid = target.pmkid
         self.attacked = target.attacked
         self.essid = target.essid
         self.essid_known = target.essid_known
@@ -206,6 +207,8 @@ class Target:
         # Needed to count targets in infinite attack mode
         self.attacked = False
 
+        self.pmkid = False # AP broadcasts PMKID in beacon frames
+
         self.decloaked = False  # If ESSID was hidden but we decloaked it.
 
         self.clients = []
@@ -249,6 +252,7 @@ class Target:
         """
         other.wps = self.wps
         other.attacked = self.attacked
+        other.pmkid = self.pmkid
 
         if self.essid_known:
             if other.essid_known:
@@ -339,7 +343,10 @@ class Target:
 
         # Add a '*' if we decloaked the ESSID
         decloaked_char = Color.s('{P}*') if self.decloaked else ' '
+        # Add a '#' if PMKID is broadcast
+        pmkid_char = Color.s('{C}#') if self.pmkid else ' '
         essid += decloaked_char
+        essid += pmkid_char
 
         bssid = Color.s('{D}%s{W}' % self.bssid) if show_bssid else ''
         if show_manufacturer:

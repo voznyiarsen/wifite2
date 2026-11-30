@@ -373,6 +373,7 @@ class Process:
             try:
                 self.pid.stdin.write(text.encode('utf-8'))
                 self.pid.stdin.flush()
+                self.pid.stdin.close()
             except (OSError, ValueError):
                 pass
 
