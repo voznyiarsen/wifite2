@@ -10,6 +10,8 @@ from ..config import Configuration
 from ..util.output import OutputManager
 from ..tools.bully import Bully
 from ..tools.reaver import Reaver
+from ..native.wps.wps_algos import pins_for
+from ..native.wps.pins import COMMON_PINS
 
 
 class AttackWPS(Attack):
@@ -23,6 +25,7 @@ class AttackWPS(Attack):
         self.crack_result = None
         self.pixie_dust = pixie_dust
         self.null_pin = null_pin
+        self.native_pins = []  # Native-computed candidate PINs from wifit3 algorithms
         
         # Initialize TUI view if in TUI mode
         self.view = None
@@ -64,7 +67,6 @@ class AttackWPS(Attack):
                 '\r{!} {O}--no-pixie{R} was given, ignoring WPS Pixie-Dust Attack on {O}%s{W}'
             )
         if not Configuration.wps_no_nullpin and self.null_pin:
-            #Color.pl('\r{!} {O}--no-nullpin{R} was given, ignoring WPS NULLPIN Attack on {O}%s{W}' % self.target.essid)
             self.success = False
             return False
 
@@ -73,6 +75,24 @@ class AttackWPS(Attack):
                 '\r{!} {O}--pixie{R} was given, ignoring WPS PIN Attack on {O}%s{W}'
             )
         
+        # Compute native candidate PINs using wifit3 algorithms (vendor-specific defaults,
+        # ComputePIN, D-Link, ASUS, Airocon, Trendnet, etc.) before falling back to reaver/bully
+        try:
+            bssid_bytes = bytes.fromhex(self.target.bssid.replace(':', '')) if self.target.bssid else b''
+            if bssid_bytes:
+                self.native_pins = pins_for(
+                    bssid_bytes,
+                    ssid=self.target.essid,
+                    vendor=getattr(self.target, 'manufacturer', None) or None,
+                    model=getattr(self.target, 'model', None) or None,
+                )
+                if self.native_pins:
+                    log_info('AttackWPS', f'Computed {len(self.native_pins)} native WPS PIN candidates '
+                                          f'from wifit3 algorithms for {self.target.bssid}')
+        except Exception as e:
+            log_debug('AttackWPS', f'Native PIN computation failed: {e}')
+            self.native_pins = []
+
         # Cache pixie-dust support check to avoid duplicate reaver -h calls
         reaver_supports_pixie = Reaver.is_pixiedust_supported() if self.pixie_dust else True
         

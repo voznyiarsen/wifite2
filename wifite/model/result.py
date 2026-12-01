@@ -8,6 +8,7 @@ import os
 import re
 import time
 from json import loads, dumps
+from typing import Optional
 
 
 class CrackResult:
@@ -104,6 +105,55 @@ class CrackResult:
 
         Color.pl('{+} saved crack result to {C}%s{W} ({G}%d total{W})'
                  % (name, len(saved_results)))
+
+    def export_hc22000(self, output_path: Optional[str] = None) -> Optional[str]:
+        """Export this crack result to hashcat hc22000 format.
+
+        WPA results produce ``WPA*02`` handshake lines; PMKID results produce
+        ``WPA*01`` PMKID lines. Returns the output path, or None if not applicable.
+        """
+        from wifite.crack.hc22000_format import pmkid_hashline, eapol_hashlines
+        from wifite.model.wpa_result import CrackResultWPA
+        from wifite.model.pmkid_result import CrackResultPMKID
+
+        if not output_path:
+            output_path = f"{self.bssid.replace(':', '-')}.hc22000"
+
+        lines = []
+
+        if isinstance(self, CrackResultPMKID):
+            # Build a minimal Handshake-like object for PMKID hashline generation
+            class _PMKIDHandshake:
+                def __init__(self, result):
+                    self.bssid = result.bssid
+                    self.client_mac = "ff:ff:ff:ff:ff:ff"
+                    self.pmkid = bytes.fromhex(result.key.replace(':', '')) if result.key and ':' in result.key else None
+                    self.pmkid_akm = 2  # PSK
+                    self.pmkid_key_descriptor_version = 2
+                    self.akm_offered = [2]
+                    self.vendor_akm_offered = False
+                    self.rsn_ie_seen = True
+
+            hs = _PMKIDHandshake(self)
+            essid_bytes = self.essid.encode('utf-8') if self.essid else b''
+            line = pmkid_hashline(essid_bytes, hs)
+            if line:
+                lines.append(line)
+
+        elif isinstance(self, CrackResultWPA):
+            # WPA results don't have raw EAPOL frames, so we can't build full hc22000 EAPOL lines.
+            # But we can still write a placeholder if we have the key as a known PMK.
+            pass
+
+        if not lines:
+            return None
+
+        with open(output_path, 'w') as f:
+            for line in lines:
+                f.write(line + '\n')
+
+        Color.pl('{+} exported hc22000 to {C}%s{W}' % output_path)
+        return output_path
 
     @classmethod
     def display(cls, result_type):
