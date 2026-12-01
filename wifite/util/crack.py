@@ -613,5 +613,29 @@ class CrackHelper:
 
         return None
 
+def verify_wpa_psk_offline(psk: str, hc22000_path: str) -> bool:
+    """Verify a WPA/WPA2 PSK against hc22000 hashlines without hashcat.
+
+    Uses wifit3's crack/wpa_psk.py for offline PMK derivation and MIC verification.
+    Supports key versions 1 (TKIP), 2 (CCMP/HMAC-SHA1), 3 (AES-CMAC), and FT-PSK.
+
+    Args:
+        psk: The passphrase to verify
+        hc22000_path: Path to a .hc22000 file with hashlines
+
+    Returns:
+        True if the PSK cracks any authorized hashline, False otherwise
+    """
+    from wifite.crack.hc22000_format import read_hc22000
+    from wifite.crack.wpa_psk import psk_verdict
+
+    lines = read_hc22000(hc22000_path)
+    if not lines:
+        return False
+
+    raw_lines, parsed_lines = zip(*lines)
+    return bool(psk_verdict([psk], parsed_lines))
+
+
 if __name__ == '__main__':
     CrackHelper.run()
