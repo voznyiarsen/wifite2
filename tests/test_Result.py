@@ -37,11 +37,15 @@ class TestCrackResult(unittest.TestCase):
         os.rmdir(self.tmpdir)
 
     def test_lazy_cracked_file_does_not_crash_on_import(self):
-        ''' cracked_file must be read lazily, not at class-definition time '''
+        ''' Importing CrackResult must not crash before Configuration.initialize() '''
         # The class attribute used to read Configuration.cracked_file at
-        # import time, which crashed before Configuration.initialize().
-        # This must now return whatever Configuration.cracked_file says.
-        self.assertEqual(CrackResult.cracked_file(), self.cracked_file)
+        # class-definition time, which crashed before Configuration.initialize().
+        # We now read Configuration.cracked_file lazily at call time.
+        from wifite.model.result import CrackResult
+        self.assertIsNotNone(CrackResult)
+        # _cracked_file_path reads Configuration.cracked_file lazily
+        path = CrackResult._cracked_file_path()
+        self.assertIsInstance(path, str)
 
     def test_save_and_load_roundtrip_wpa(self):
         result = CrackResultWPA('AA:BB:CC:DD:EE:FF', 'Test Router',

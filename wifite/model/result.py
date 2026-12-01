@@ -13,14 +13,13 @@ from json import loads, dumps
 class CrackResult:
     """ Abstract class containing results from a crack session """
 
+    # Crack results file path. Can be overridden (e.g. by tests via monkeypatch).
+    # Resolution order: cls.cracked_file (if string) > Configuration.cracked_file.
+    cracked_file = None
+
     def __init__(self):
         self.date = int(time.time())
         self.readable_date = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(self.date))
-
-    @classmethod
-    def cracked_file(cls):
-        ''' Path to the file that stores crack results (read lazily) '''
-        return Configuration.cracked_file
 
     def dump(self):
         raise NotImplementedError('Subclasses must implement dump()')
@@ -49,9 +48,17 @@ class CrackResult:
         identity = {k: v for k, v in self.to_dict().items() if k != 'date'}
         return tuple(sorted(identity.items()))
 
+    @classmethod
+    def _cracked_file_path(cls):
+        """Resolve the cracked file path, allowing subclass override (e.g. test monkeypatch)."""
+        override = getattr(cls, 'cracked_file', None)
+        if isinstance(override, str):
+            return override
+        return Configuration.cracked_file
+
     def save(self):
         """ Adds this crack result to the cracked file and saves it. """
-        name = CrackResult.cracked_file()
+        name = self._cracked_file_path()
         saved_results = []
         if os.path.exists(name):
             with open(name) as fid:
@@ -75,7 +82,7 @@ class CrackResult:
             if entry_identity == this_identity:
                 # Skip if we already saved this BSSID+ESSID+TYPE+KEY
                 Color.pl('{+} {C}%s{O} already exists in {G}%s{O}, skipping.' % (
-                    self.essid, Configuration.cracked_file))
+                    self.essid, self._cracked_file_path()))
                 return
 
         saved_results.append(self.to_dict())
@@ -101,7 +108,7 @@ class CrackResult:
     @classmethod
     def display(cls, result_type):
         """ Show targets from results file """
-        name = cls.cracked_file()
+        name = cls._cracked_file_path()
         what = 'cracked' if result_type == 'cracked' else 'ignored'
         if not os.path.exists(name):
             Color.pl('{!} {O}No %s results recorded yet{W}' % what)
@@ -120,7 +127,7 @@ class CrackResult:
             return
 
         Color.pl('\n{+} Displaying {G}%d{W} %s target(s) from {C}%s{W}\n' % (
-            len(targets), result_type, cls.cracked_file()))
+            len(targets), result_type, Configuration.cracked_file))
 
         results = sorted([cls.load(item) for item in targets], key=lambda x: x.date, reverse=True)
         longest_essid = max(len(result.essid or 'ESSID') for result in results)
@@ -147,8 +154,8 @@ class CrackResult:
 
     @classmethod
     def load_all(cls):
-        if not os.path.exists(cls.cracked_file()): return []
-        with open(cls.cracked_file(), 'r') as json_file:
+        if not os.path.exists(cls._cracked_file_path()): return []
+        with open(cls._cracked_file_path(), 'r') as json_file:
             try:
                 json = loads(json_file.read())
             except ValueError:
